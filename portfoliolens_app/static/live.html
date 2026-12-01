@@ -1,0 +1,1542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PortfolioLens — Multi-Market Portfolio Analytics</title>
+  <meta name="description" content="Editorial multi-market portfolio analytics platform combining US and Indian equity markets with joint covariance, risk contributions, and outlier validation.">
+  <link rel="stylesheet" href="/static/css/editorial.css">
+  <style>
+/* ==========================================================================
+   PortfolioLens - Editorial Financial Report Stylesheet
+   Strict adherence to Section 3 Design Spec:
+   - Light paper-like aesthetic
+   - Text & table forward
+   - Zero gradients, zero box-shadows, zero glassmorphism, zero rounded cards
+   - Max border-radius 2px
+   - Self-hosted IBM Plex fonts
+   ========================================================================== */
+
+@font-face {
+  font-family: 'IBM Plex Serif';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/static/fonts/IBMPlexSerif-Regular.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'IBM Plex Serif';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/static/fonts/IBMPlexSerif-SemiBold.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/static/fonts/IBMPlexSans-Regular.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/static/fonts/IBMPlexSans-Medium.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/static/fonts/IBMPlexMono-Regular.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/static/fonts/IBMPlexMono-Medium.woff2') format('woff2');
+}
+
+:root {
+  --paper:   #F5F2EA;
+  --surface: #FBF9F4;
+  --ink:     #1B1A17;
+  --muted:   #6B675D;
+  --rule:    #D9D4C7;
+  --gain:    #2D6A4F;
+  --loss:    #B3402A;
+  --s1:      #1B1A17;
+  --s2:      #9A6B1F;
+  --s3:      #4F6F6A;
+  --s4:      #8C5A4B;
+  --s5:      #7A7466;
+  --s6:      #B8A98A;
+
+  --font-serif: 'IBM Plex Serif', Georgia, serif;
+  --font-sans:  'IBM Plex Sans', -apple-system, sans-serif;
+  --font-mono:  'IBM Plex Mono', monospace;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Tabular mono numerals */
+.num, .mono, td.num, th.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Page Container */
+.page-wrap {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 24px 32px 64px;
+}
+
+/* Header & Wordmark */
+header.editorial-header {
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 16px;
+  margin-bottom: 24px;
+}
+
+.header-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.wordmark {
+  font-family: var(--font-serif);
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin: 0;
+  color: var(--ink);
+  text-align: left;
+}
+
+.header-meta {
+  font-size: 12px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.header-meta .live-badge {
+  display: inline-block;
+  padding: 2px 6px;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  background-color: var(--surface);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.header-meta .live-badge.stale {
+  border-color: var(--s2);
+  color: var(--s2);
+}
+
+.paper-trading-flag {
+  border: 1px solid var(--ink);
+  padding: 2px 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  background-color: var(--surface);
+}
+
+/* Navigation */
+nav.editorial-nav {
+  display: flex;
+  gap: 24px;
+  margin-top: 16px;
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 0;
+}
+
+nav.editorial-nav button {
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 500;
+  padding: 8px 4px 10px;
+  cursor: pointer;
+  transition: opacity 120ms ease;
+  border-radius: 0;
+}
+
+nav.editorial-nav button:hover {
+  color: var(--ink);
+}
+
+nav.editorial-nav button.active {
+  color: var(--ink);
+  border-bottom-color: var(--ink);
+}
+
+nav.editorial-nav button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* Typography Hierarchy */
+h1.page-title {
+  font-family: var(--font-serif);
+  font-size: 28px;
+  font-weight: 600;
+  margin: 0 0 8px 0;
+  text-align: left;
+}
+
+h2.panel-title {
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 600;
+  margin: 0 0 4px 0;
+  text-align: left;
+}
+
+.section-label {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  margin-bottom: 4px;
+  display: block;
+  text-align: left;
+}
+
+.method-note {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 16px;
+  text-align: left;
+}
+
+/* Panels (No cards, hairline borders, surface background) */
+.panel {
+  background-color: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  padding: 24px;
+  margin-bottom: 32px;
+}
+
+.panel-plain {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: 32px;
+}
+
+.panel-footer {
+  margin-top: 16px;
+  padding-top: 8px;
+  border-top: 1px solid var(--rule);
+  font-size: 11px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+}
+
+/* Formulas in collapsible details */
+details.formula-details {
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+details.formula-details summary {
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink);
+  padding: 4px 0;
+}
+
+details.formula-details summary:hover {
+  text-decoration: underline;
+}
+
+.formula-body {
+  padding: 8px 12px;
+  background-color: var(--paper);
+  border: 1px solid var(--rule);
+  margin-top: 6px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* 12-Column Grid */
+.grid-12 {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 16px;
+}
+
+.col-12 { grid-column: span 12; }
+.col-8  { grid-column: span 8; }
+.col-7  { grid-column: span 7; }
+.col-6  { grid-column: span 6; }
+.col-5  { grid-column: span 5; }
+.col-4  { grid-column: span 4; }
+.col-3  { grid-column: span 3; }
+
+@media (max-width: 1024px) {
+  .col-8, .col-7, .col-6, .col-5, .col-4, .col-3 {
+    grid-column: span 12;
+  }
+}
+
+/* Metrics Band */
+.kpi-band {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 16px;
+  margin-bottom: 24px;
+}
+
+.kpi-cell {
+  flex: 1;
+  min-width: 160px;
+}
+
+.kpi-cell .label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.kpi-cell .val {
+  font-family: var(--font-mono);
+  font-size: 24px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.kpi-cell .sub {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Tables */
+table.editorial-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  margin-top: 8px;
+}
+
+table.editorial-table th {
+  background-color: var(--surface);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+}
+
+table.editorial-table th.num {
+  text-align: right;
+}
+
+table.editorial-table th.sortable {
+  cursor: pointer;
+  user-select: none;
+}
+
+table.editorial-table th.sortable:hover {
+  color: var(--ink);
+}
+
+table.editorial-table td {
+  height: 32px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--rule);
+  color: var(--ink);
+  vertical-align: middle;
+}
+
+table.editorial-table td.num {
+  text-align: right;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+table.editorial-table tr:hover td {
+  background-color: rgba(27, 26, 23, 0.02);
+}
+
+/* Valuation Colors with Sign */
+.gain {
+  color: var(--gain);
+  font-variant-numeric: tabular-nums;
+}
+
+.loss {
+  color: var(--loss);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Market Indicators (dual encoding: solid line/circle for US, dashed/triangle for India) */
+.market-badge {
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.market-badge.us::before {
+  content: "● ";
+  font-size: 9px;
+  color: var(--ink);
+}
+
+.market-badge.india::before {
+  content: "▲ ";
+  font-size: 9px;
+  color: var(--muted);
+}
+
+/* Form Controls & Action Bar */
+.action-bar {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+button.btn-editorial {
+  background-color: var(--ink);
+  color: var(--paper);
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  padding: 6px 14px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: opacity 120ms ease;
+}
+
+button.btn-editorial:hover {
+  opacity: 0.9;
+}
+
+button.btn-editorial.btn-secondary {
+  background-color: transparent;
+  color: var(--ink);
+  border: 1px solid var(--rule);
+}
+
+button.btn-editorial.btn-secondary:hover {
+  border-color: var(--ink);
+}
+
+input.input-editorial,
+select.input-editorial {
+  background-color: var(--surface);
+  border: 1px solid var(--rule);
+  color: var(--ink);
+  padding: 6px 10px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  border-radius: 2px;
+}
+
+input.input-editorial.num {
+  font-family: var(--font-mono);
+  text-align: right;
+}
+
+/* Inline Sparkline SVG */
+svg.sparkline {
+  display: inline-block;
+  vertical-align: middle;
+  width: 60px;
+  height: 16px;
+}
+
+svg.sparkline path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1px;
+}
+
+/* Chart Canvas & SVG Containers */
+.chart-container {
+  width: 100%;
+  position: relative;
+  background-color: var(--surface);
+}
+
+.chart-container svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.chart-container text {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  fill: var(--muted);
+}
+
+.chart-container line.hairline {
+  stroke: var(--rule);
+  stroke-width: 1px;
+  stroke-dasharray: none;
+}
+
+/* Heatmap Grid */
+.heatmap-container {
+  overflow-x: auto;
+  margin-top: 16px;
+}
+
+.heatmap-cell {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Risk Contribution Bar */
+.risk-bar-container {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.risk-bar {
+  height: 8px;
+  background-color: var(--ink);
+  border-radius: 1px;
+}
+
+/* Tooltip Readout */
+.editorial-tooltip {
+  position: absolute;
+  pointer-events: none;
+  background-color: var(--surface);
+  border: 1px solid var(--rule);
+  padding: 6px 10px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink);
+  z-index: 10;
+  display: none;
+  border-radius: 2px;
+}
+
+/* Status Banners */
+.status-msg {
+  padding: 8px 12px;
+  border: 1px solid var(--rule);
+  font-size: 13px;
+  margin-bottom: 16px;
+  background-color: var(--surface);
+}
+
+.status-msg.error {
+  border-color: var(--loss);
+  color: var(--loss);
+}
+
+.status-msg.loading {
+  color: var(--muted);
+}
+
+/* Tab panes */
+.tab-pane {
+  display: none;
+}
+
+.tab-pane.active {
+  display: block;
+}
+
+/* Modals */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(27, 26, 23, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+
+.modal-content {
+  background-color: var(--surface);
+  border: 1px solid var(--ink);
+  padding: 24px;
+  max-width: 480px;
+  width: 90%;
+  border-radius: 2px;
+}
+
+/* Inline Quantity Controls & Stepper */
+.qty-control {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  background-color: var(--surface);
+  vertical-align: middle;
+}
+
+.qty-btn {
+  background: transparent;
+  border: none;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  width: 20px;
+  height: 22px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  line-height: 1;
+  transition: background-color 100ms ease;
+}
+
+.qty-btn:hover {
+  background-color: rgba(27, 26, 23, 0.08);
+}
+
+.qty-input {
+  width: 50px;
+  border: none;
+  border-left: 1px solid var(--rule);
+  border-right: 1px solid var(--rule);
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  text-align: right;
+  padding: 2px 4px;
+  color: var(--ink);
+}
+
+.qty-input:focus {
+  outline: none;
+  background-color: #ffffff;
+}
+
+.qty-input::-webkit-outer-spin-button,
+.qty-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.qty-input[type=number] {
+  -moz-appearance: textfield;
+}
+
+.sub-calc {
+  font-size: 11px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  margin-top: 2px;
+  font-weight: normal;
+}
+
+.live-price-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+/* Benchmark Pills & Recommendation Badges */
+.benchmark-pill {
+  padding: 4px 10px;
+  border: 1px solid var(--rule);
+  background-color: var(--surface);
+  border-radius: 2px;
+  font-size: 12px;
+  display: inline-flex;
+  gap: 6px;
+  align-items: baseline;
+}
+
+.benchmark-pill .sub {
+  color: var(--muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.signal-badge {
+  display: inline-block;
+  padding: 2px 7px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 2px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.signal-badge.add {
+  background-color: rgba(45, 90, 39, 0.1);
+  color: var(--gain);
+  border: 1px solid var(--gain);
+}
+
+.signal-badge.remove {
+  background-color: rgba(139, 37, 0, 0.1);
+  color: var(--loss);
+  border: 1px solid var(--loss);
+}
+
+.signal-badge.trim {
+  background-color: rgba(139, 37, 0, 0.06);
+  color: var(--loss);
+  border: 1px dashed var(--loss);
+}
+
+.signal-badge.hold {
+  background-color: rgba(27, 26, 23, 0.05);
+  color: var(--ink);
+  border: 1px solid var(--rule);
+}
+
+.priority-tag {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--muted);
+  margin-left: 4px;
+}
+
+.norm-badge {
+  display: inline-block;
+  padding: 2px 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  border-radius: 2px;
+  white-space: nowrap;
+}
+
+.norm-badge.rejected {
+  background-color: rgba(139, 37, 0, 0.08);
+  color: var(--loss);
+  border: 1px solid var(--loss);
+}
+
+.norm-badge.normal {
+  background-color: rgba(45, 90, 39, 0.08);
+  color: var(--gain);
+  border: 1px solid var(--gain);
+}
+
+/* Print Stylesheet */
+@media print {
+  nav.editorial-nav,
+  .action-bar,
+  .modal-overlay,
+  button,
+  input,
+  select {
+    display: none !important;
+  }
+
+  body, html, .page-wrap {
+    background: #ffffff !important;
+    color: #000000 !important;
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .panel {
+    border: 1px solid #cccccc !important;
+    background: #ffffff !important;
+    page-break-inside: avoid;
+    break-inside: avoid;
+    margin-bottom: 20px;
+  }
+
+  table.editorial-table {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  table.editorial-table th {
+    background-color: #f0f0f0 !important;
+    color: #000000 !important;
+  }
+
+  .chart-container {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+}
+
+  </style>
+  <script src="/static/vendor/d3.min.js"></script>
+</head>
+<body>
+  <div class="page-wrap">
+    
+    <!-- Editorial Header -->
+    <header class="editorial-header">
+      <div class="header-top">
+        <h1 class="wordmark">PortfolioLens</h1>
+        <div class="header-meta">
+          <span id="fx_rate_display" class="mono">1 USD = ₹84.15</span>
+          <span id="staleness_badge" class="live-badge" style="display:none;">Live yfinance</span>
+          <span id="paper_trading_header_flag" class="paper-trading-flag" style="display:none;">PAPER TRADING</span>
+        </div>
+      </div>
+
+      <!-- Text-Only Navigation -->
+      <nav class="editorial-nav" aria-label="Main Navigation">
+        <button id="nav_portfolio" class="active">Portfolio</button>
+        <button id="nav_analysis">Analysis</button>
+        <button id="nav_history">History</button>
+        <button id="nav_quality">Data quality</button>
+        <button id="nav_methods">Data & methods</button>
+      </nav>
+    </header>
+
+    <!-- TAB 1: PORTFOLIO -->
+    <section id="tab_portfolio" class="tab-pane active" aria-labelledby="nav_portfolio">
+      <div class="panel-plain">
+        <span class="section-label">HOLDINGS & VALUATION</span>
+        <h2 class="panel-title">Portfolio Holdings & Performance</h2>
+        <div class="method-note">Real-time multi-market holdings across US (S&P 500) and Indian (NSE) equities.</div>
+
+        <div id="portfolio_status" class="status-msg" style="display:none;"></div>
+
+        <!-- KPI Summary Band -->
+        <div class="kpi-band">
+          <div class="kpi-cell">
+            <div class="label">Total Value</div>
+            <div id="kpi_total_value" class="val">—</div>
+            <div class="sub">Current liquidation value</div>
+          </div>
+          <div class="kpi-cell">
+            <div class="label">Cost Basis</div>
+            <div id="kpi_cost_basis" class="val">—</div>
+            <div class="sub">Invested capital</div>
+          </div>
+          <div class="kpi-cell">
+            <div class="label">Unrealized P&L</div>
+            <div id="kpi_unrealized_pl" class="val">—</div>
+            <div class="sub">Net open return</div>
+          </div>
+        </div>
+
+        <!-- Actions & Currency Controls -->
+        <div class="action-bar">
+          <button class="btn-editorial" onclick="window.openAddHoldingModal()">Add holding</button>
+          <button class="btn-editorial btn-secondary" onclick="window.refreshPortfolioLive()">Refresh prices</button>
+          <button class="btn-editorial btn-secondary" onclick="window.triggerCsvImport()">Import CSV</button>
+          <button class="btn-editorial btn-secondary" onclick="window.exportPortfolioCsv()">Export CSV</button>
+          <input type="file" id="csv_file_input" accept=".csv" style="display:none;" onchange="window.handleCsvFile(event)">
+
+          <div style="margin-left: auto; display: flex; align-items: center; gap: 8px;">
+            <span class="section-label" style="margin: 0;">Base Currency:</span>
+            <button id="btn_curr_usd" class="btn-editorial" onclick="window.switchBaseCurrency('USD')">USD ($)</button>
+            <button id="btn_curr_inr" class="btn-editorial btn-secondary" onclick="window.switchBaseCurrency('INR')">INR (₹)</button>
+          </div>
+        </div>
+
+        <!-- Holdings Table -->
+        <div style="overflow-x: auto;">
+          <table class="editorial-table" id="holdings_table">
+            <thead>
+              <tr>
+                <th class="sortable" data-col="symbol">Ticker</th>
+                <th class="sortable" data-col="market">Market</th>
+                <th class="num sortable" data-col="quantity">Shares Held</th>
+                <th class="num sortable" data-col="avg_cost">Avg Cost</th>
+                <th class="num sortable" data-col="last_price">Live Share Price</th>
+                <th class="num sortable" data-col="value">Total Value</th>
+                <th class="num sortable" data-col="day_change_pct">Day Chg</th>
+                <th class="num sortable" data-col="unrealized_pl">Unrealized P&L</th>
+                <th class="num sortable" data-col="weight_pct">Weight</th>
+                <th style="text-align: center;">Trend (15d)</th>
+                <th style="text-align: right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="portfolio_table_body">
+              <tr><td colspan="11" style="text-align: center; padding: 20px;">Loading portfolio holdings…</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="panel-footer">
+          Source: Yahoo Finance via yfinance · Split & bonus adjusted · Converted using live INR=X FX rate · Updated on load
+        </div>
+
+        <details class="formula-details">
+          <summary>Methodology & Valuation Formulas</summary>
+          <div class="formula-body">
+            Value_i = Quantity_i × LastPrice_i (converted to base currency at live INR=X rate)<br>
+            Unrealized_PL_i = Value_i − (Quantity_i × AvgCost_i)<br>
+            Portfolio_Weight_i = Value_i / Total_Portfolio_Value
+          </div>
+        </details>
+      </div>
+
+      <!-- RECOMMENDATIONS SECTION -->
+      <div class="panel" id="recommendations_panel" style="margin-top: 32px;">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px; margin-bottom: 16px;">
+          <div>
+            <span class="section-label">MARKET INTELLIGENCE & REBALANCING</span>
+            <h2 class="panel-title">Recommended Actions & Asset Signals</h2>
+            <div class="method-note">Systematic addition and removal signals evaluated against the <strong>NASDAQ Composite (^IXIC)</strong> and <strong>NSE NIFTY-50 (^NSEI)</strong> indices.</div>
+          </div>
+
+          <!-- Benchmark Performance Pills -->
+          <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+            <div class="benchmark-pill" title="NASDAQ Composite 1-Month Return">
+              <span class="sub">NASDAQ (^IXIC):</span>
+              <strong id="bm_nasdaq_val" class="mono">—</strong>
+            </div>
+            <div class="benchmark-pill" title="NSE NIFTY-50 1-Month Return">
+              <span class="sub">NSE NIFTY (^NSEI):</span>
+              <strong id="bm_nifty_val" class="mono">—</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Filter Controls -->
+        <div class="action-bar" style="margin-bottom: 16px;">
+          <span class="section-label" style="margin: 0;">Filter Signals:</span>
+          <button id="btn_rec_all" class="btn-editorial rec-filter-btn" onclick="window.filterRecommendations('all')">All Signals (<span id="rec_count_all">0</span>)</button>
+          <button id="btn_rec_add" class="btn-editorial btn-secondary rec-filter-btn" onclick="window.filterRecommendations('add')">Recommended to Add (<span id="rec_count_add">0</span>)</button>
+          <button id="btn_rec_remove" class="btn-editorial btn-secondary rec-filter-btn" onclick="window.filterRecommendations('remove')">Holdings to Trim / Remove (<span id="rec_count_remove">0</span>)</button>
+          <button id="btn_rec_nasdaq" class="btn-editorial btn-secondary rec-filter-btn" onclick="window.filterRecommendations('nasdaq')">NASDAQ (US)</button>
+          <button id="btn_rec_nse" class="btn-editorial btn-secondary rec-filter-btn" onclick="window.filterRecommendations('nse')">NSE (India)</button>
+        </div>
+
+        <div id="recommendations_status" class="status-msg loading" style="display:none;">Evaluating market benchmark performance and generating signals…</div>
+
+        <!-- Recommendations Table -->
+        <div style="overflow-x: auto;">
+          <table class="editorial-table" id="recommendations_table">
+            <thead>
+              <tr>
+                <th>Signal</th>
+                <th>Ticker & Name</th>
+                <th>Exchange</th>
+                <th>Benchmark</th>
+                <th class="num">1M Return</th>
+                <th class="num">Alpha vs Benchmark</th>
+                <th class="num">Live Price</th>
+                <th>Quantitative Rationale</th>
+                <th style="text-align: right;">Action</th>
+              </tr>
+            </thead>
+            <tbody id="recommendations_table_body">
+              <tr><td colspan="9" style="text-align: center; padding: 20px;">Analyzing market benchmarks and portfolio holdings…</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="panel-footer">
+          Benchmark lineage: NASDAQ Composite (^IXIC) for US equities · National Stock Exchange of India NIFTY-50 (^NSEI) for Indian equities · 1-Month excess return: α = Return_asset − Return_benchmark
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: ANALYSIS -->
+    <section id="tab_analysis" class="tab-pane" aria-labelledby="nav_analysis">
+      <div class="panel-plain">
+        <span class="section-label">QUANTITATIVE ANALYTICS</span>
+        <h2 class="panel-title">Joint Diversification & Risk Contribution</h2>
+        <div class="method-note">Full joint covariance matrix across US and Indian equities on common trading days.</div>
+
+        <div id="analysis_status" class="status-msg" style="display:none;"></div>
+
+        <!-- Analysis KPI Band -->
+        <div class="kpi-band">
+          <div class="kpi-cell">
+            <div class="label">Annualized Volatility</div>
+            <div id="an_port_vol" class="val">—</div>
+            <div class="sub">Portfolio risk (σ_p × √252)</div>
+          </div>
+          <div class="kpi-cell">
+            <div class="label">Diversification Ratio</div>
+            <div id="an_div_ratio" class="val">—</div>
+            <div class="sub">&gt; 1.0 indicates risk reduction</div>
+          </div>
+          <div class="kpi-cell">
+            <div class="label">Simple Score (1 − ρ̄)</div>
+            <div id="an_simple_score" class="val">—</div>
+            <div class="sub">Unweighted correlation index</div>
+          </div>
+          <div class="kpi-cell">
+            <div class="label">Max Drawdown</div>
+            <div id="an_max_dd" class="val loss">—</div>
+            <div class="sub">Historical peak-to-trough</div>
+          </div>
+          <div class="kpi-cell">
+            <div class="label">Beta vs S&P 500</div>
+            <div id="an_beta_sp500" class="val">—</div>
+            <div class="sub">US benchmark (^GSPC)</div>
+          </div>
+          <div class="kpi-cell">
+            <div class="label">Beta vs NIFTY 50</div>
+            <div id="an_beta_nifty" class="val">—</div>
+            <div class="sub">India benchmark (^NSEI)</div>
+          </div>
+        </div>
+
+        <!-- Risk Contribution Table & Bars -->
+        <div class="panel">
+          <span class="section-label">EULER RISK ALLOCATION</span>
+          <h2 class="panel-title">Risk Contribution per Holding</h2>
+          <div class="method-note">Marginal risk and component contribution ensuring Σ RC_i = Total Portfolio Volatility.</div>
+
+          <div style="overflow-x: auto;">
+            <table class="editorial-table">
+              <thead>
+                <tr>
+                  <th>Holding</th>
+                  <th>Market</th>
+                  <th class="num">Weight</th>
+                  <th class="num">Asset Vol (Ann.)</th>
+                  <th class="num">Marginal Risk</th>
+                  <th>Risk Contribution (%)</th>
+                </tr>
+              </thead>
+              <tbody id="risk_contrib_body">
+                <tr><td colspan="6">Loading risk allocation data…</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="panel-footer">
+            Common trading days used: <span id="an_days_used" class="mono">—</span> · Joint covariance matrix scaled by 252
+          </div>
+
+          <details class="formula-details">
+            <summary>Euler Risk Contribution Formula</summary>
+            <div class="formula-body">
+              Portfolio Volatility: σ_p = √(w^T Σ w)<br>
+              Marginal Contribution to Risk: MCR_i = (Σ w)_i / σ_p<br>
+              Risk Contribution: RC_i = w_i × MCR_i<br>
+              Percentage Contribution: %RC_i = RC_i / σ_p × 100% (Sum of %RC_i = 100%)
+            </div>
+          </details>
+        </div>
+
+        <!-- Correlation Heatmap Panel -->
+        <div class="panel">
+          <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 12px;">
+            <div>
+              <span class="section-label">CROSS-MARKET DEPENDENCE</span>
+              <h2 class="panel-title">Correlation Heatmap</h2>
+              <div class="method-note">Ordered by market blocks (US solid block, India block separated by thin rule line).</div>
+            </div>
+            <div class="action-bar" style="margin: 0;">
+              <button id="btn_corr_same" class="btn-editorial" onclick="window.switchCorrType('same_day')">Same-Day</button>
+              <button id="btn_corr_lagged" class="btn-editorial btn-secondary" onclick="window.switchCorrType('lagged')">Lagged (India t+1 vs US t)</button>
+              <button id="btn_corr_5d" class="btn-editorial btn-secondary" onclick="window.switchCorrType('5d')">5-Day Returns</button>
+            </div>
+          </div>
+
+          <div id="heatmap_container" class="heatmap-container">
+            <div class="status-msg">Rendering correlation heatmap…</div>
+          </div>
+
+          <div class="panel-footer">
+            Diverging scale from −1.0 (--loss) through 0.0 (--paper) to +1.0 (--ink) · US and India blocks partitioned by hairline rule
+          </div>
+
+          <details class="formula-details">
+            <summary>Time-Zone Lagged Correlation Formula</summary>
+            <div class="formula-body">
+              Same-day cross-market correlation is understated because NSE closes at 15:30 IST (05:00 EST), before NYSE opens at 09:30 EST.<br>
+              Lagged correlation pairs Indian return on trading day t+1 with US return on trading day t: r(I_{t+1}, U_t).<br>
+              5-Day return correlation computes 5-day rolling geometric returns to bridge intra-week market calendar differences.
+            </div>
+          </details>
+        </div>
+
+        <!-- 2-Column Grid: PCA Biplot & Rolling Correlation -->
+        <div class="grid-12">
+          <div class="col-6 panel">
+            <span class="section-label">DIMENSIONALITY REDUCTION</span>
+            <h2 class="panel-title">PCA of Common-Date Returns</h2>
+            <div class="method-note">Principal component loadings on common trading days (US circle ●, India triangle ▲).</div>
+            <div id="pca_chart_container" class="chart-container" style="min-height: 320px;"></div>
+            <div class="panel-footer">Standardized returns · No date zero-filling</div>
+            <details class="formula-details">
+              <summary>PCA Formulation</summary>
+              <div class="formula-body">
+                Return matrix X standardized: Z = (X − μ) / σ<br>
+                Covariance decomposition: Cov(Z) = V Λ V^T<br>
+                Loadings represent asset weights on first two eigenvectors explaining leading variance.
+              </div>
+            </details>
+          </div>
+
+          <div class="col-6 panel">
+            <span class="section-label">DYNAMIC CO-MOVEMENT</span>
+            <h2 class="panel-title">Rolling 60-Day Correlation</h2>
+            <div class="method-note">Tracking time-varying dependence between any two selected assets.</div>
+
+            <div style="display: flex; gap: 8px; margin-bottom: 12px; align-items: center;">
+              <select id="rolling_s1" class="input-editorial" onchange="window.updateRollingCorrelation()"></select>
+              <span class="mono">vs</span>
+              <select id="rolling_s2" class="input-editorial" onchange="window.updateRollingCorrelation()"></select>
+            </div>
+
+            <div id="rolling_corr_chart" class="chart-container" style="min-height: 220px;"></div>
+            <div class="panel-footer">Rolling 60-day window · Common trading dates</div>
+            <details class="formula-details">
+              <summary>Rolling Correlation Formula</summary>
+              <div class="formula-body">
+                ρ_t(x, y) = Cov_60(x, y) / (σ_{x,60} × σ_{y,60}) over the trailing 60 trading days.
+              </div>
+            </details>
+          </div>
+        </div>
+
+        <!-- Statistical EDA & Tail Risk Analysis Panel -->
+        <div class="panel" style="margin-top: 24px;">
+          <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 12px; margin-bottom: 16px;">
+            <div>
+              <span class="section-label">STATISTICAL EDA & HIGHER MOMENTS</span>
+              <h2 class="panel-title">Empirical Distribution & Downside Tail Risk</h2>
+              <div class="method-note">Evaluating non-normality (skewness, excess kurtosis, Jarque-Bera test) and 95% tail risk (Historical VaR & CVaR / Expected Shortfall).</div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span class="mono" style="font-size: 11px; text-transform: uppercase; color: var(--muted); letter-spacing: 0.05em;">Inspect Asset:</span>
+              <select id="hist_asset_select" class="input-editorial" style="min-width: 170px; font-weight: 600;" onchange="window.switchHistogramAsset(this.value)">
+                <option value="PORTFOLIO">PORTFOLIO (Combined)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- KPI Summary Strip for Selected/Portfolio Asset -->
+          <div class="kpi-band" style="margin-bottom: 20px;">
+            <div class="kpi-cell">
+              <div class="label">Skewness (Asymmetry)</div>
+              <div id="kpi_skewness" class="val mono">—</div>
+              <div class="sub" id="kpi_skew_desc">Negative = crash risk</div>
+            </div>
+            <div class="kpi-cell">
+              <div class="label">Excess Kurtosis (Fat Tails)</div>
+              <div id="kpi_kurtosis" class="val mono">—</div>
+              <div class="sub" id="kpi_kurt_desc">&gt; 0 leptokurtic / fat tails</div>
+            </div>
+            <div class="kpi-cell">
+              <div class="label">1-Day 95% Historical VaR</div>
+              <div id="kpi_var95" class="val loss mono">—</div>
+              <div class="sub">5th percentile cutoff</div>
+            </div>
+            <div class="kpi-cell">
+              <div class="label">1-Day 95% Expected Shortfall</div>
+              <div id="kpi_cvar95" class="val loss mono">—</div>
+              <div class="sub">Avg tail loss beyond 95% VaR</div>
+            </div>
+            <div class="kpi-cell">
+              <div class="label">Jarque-Bera Normality Test</div>
+              <div id="kpi_jb_test" class="val mono" style="font-size: 14px; padding-top: 3px;">—</div>
+              <div class="sub" id="kpi_jb_desc">p &lt; 0.05 rejects Gaussian</div>
+            </div>
+          </div>
+
+          <!-- 2-Column Section: Empirical vs Gaussian Histogram + EDA Interpretation -->
+          <div class="grid-12" style="margin-bottom: 20px;">
+            <div class="col-7 panel-plain" style="padding: 14px; border: 1px solid var(--rule); background: var(--surface);">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <span class="mono" style="font-size: 12px; font-weight: 600;" id="hist_title">Return Distribution vs Normal Curve</span>
+                <span class="mono" style="font-size: 11px; color: var(--muted);" id="hist_sample_size">252 trading days</span>
+              </div>
+              <div id="dist_hist_container" class="chart-container" style="min-height: 260px;">
+                <div class="status-msg">Loading distribution histogram…</div>
+              </div>
+              <div style="display: flex; gap: 14px; margin-top: 10px; font-size: 11px; font-family: var(--font-mono); color: var(--muted); flex-wrap: wrap;">
+                <span><span style="display:inline-block; width:10px; height:10px; background:rgba(27,26,23,0.14); border:1px solid var(--ink); margin-right:4px;"></span>Empirical Bins</span>
+                <span><span style="display:inline-block; width:10px; height:10px; background:rgba(139,37,0,0.22); border:1px solid var(--loss); margin-right:4px;"></span>95% Tail Risk Zone</span>
+                <span><span style="display:inline-block; width:12px; height:0px; border-top:1.5px dashed var(--ink); vertical-align:middle; margin-right:4px;"></span>Gaussian Bell Curve</span>
+                <span><span style="display:inline-block; width:12px; height:0px; border-top:1.5px solid var(--loss); vertical-align:middle; margin-right:4px;"></span>VaR / CVaR Cutoffs</span>
+              </div>
+            </div>
+
+            <div class="col-5 panel-plain" style="padding: 14px; border: 1px solid var(--rule); background: var(--surface);">
+              <span class="section-label">EDA FINDINGS & INTERPRETATION</span>
+              <h3 style="font-family: var(--font-serif); font-size: 15px; margin: 4px 0 10px 0;">Why Normal Distribution Fails</h3>
+              <p style="font-size: 12px; line-height: 1.5; color: var(--ink); margin-bottom: 10px;">
+                Standard financial theory (Markowitz MPT, Black-Scholes) assumes returns follow a Gaussian Normal distribution. Exploratory data analysis demonstrates severe real-world departures:
+              </p>
+              <ul style="font-size: 12px; line-height: 1.55; padding-left: 16px; margin-bottom: 12px; color: var(--ink);">
+                <li style="margin-bottom: 6px;">
+                  <strong>Fat Tails (Excess Kurtosis &gt; 0):</strong> Financial assets are leptokurtic. Tail events occur far more frequently than predicted by a 3σ bell curve.
+                </li>
+                <li style="margin-bottom: 6px;">
+                  <strong>Crash Asymmetry (Skewness &lt; 0):</strong> Negative skewness highlights abrupt downside crashes versus gradual upside price drift.
+                </li>
+                <li style="margin-bottom: 6px;">
+                  <strong>Expected Shortfall (CVaR):</strong> Unlike VaR which only marks the 5th percentile line, CVaR calculates average severity once the boundary is breached.
+                </li>
+              </ul>
+              <div id="eda_asset_callout" style="padding: 8px 10px; background: var(--paper); border: 1px solid var(--rule); font-size: 11px; font-family: var(--font-mono);">
+                Combined portfolio diversification dampens kurtosis and moderates worst-day losses compared to unhedged single-market holdings.
+              </div>
+            </div>
+          </div>
+
+          <!-- Cross-Asset Moments & Downside Risk Table -->
+          <div style="margin-bottom: 16px;">
+            <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px;">
+              <span class="mono" style="font-size: 12px; font-weight: 600;">Cross-Asset Higher Moments & Tail Risk Comparison</span>
+              <span class="mono" style="font-size: 11px; color: var(--muted);">Fisher excess kurtosis (Normal = 0.0)</span>
+            </div>
+            <div class="table-wrap">
+              <table class="editorial-table" id="tail_risk_table">
+                <thead>
+                  <tr>
+                    <th>Symbol</th>
+                    <th>Market</th>
+                    <th class="num">Ann. Vol</th>
+                    <th class="num">Skewness</th>
+                    <th class="num">Excess Kurt.</th>
+                    <th>JB Test (p-val)</th>
+                    <th>Normality</th>
+                    <th class="num">1d 95% VaR</th>
+                    <th class="num">1d 95% CVaR</th>
+                    <th class="num">Worst 1-Day</th>
+                  </tr>
+                </thead>
+                <tbody id="tail_risk_table_body">
+                  <tr><td colspan="10" class="loading">Loading distribution metrics…</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel-footer">
+            Moments computed over trailing 252 trading days · Jarque-Bera H₀: Data is normally distributed · Significant at α = 0.05
+          </div>
+
+          <details class="formula-details">
+            <summary>Higher Moments, Jarque-Bera & CVaR Formulations</summary>
+            <div class="formula-body">
+              <strong>Skewness:</strong> S = E[(X − μ)³] / σ³ · Quantifies distribution asymmetry (S &lt; 0 indicates left-tail crash risk).<br>
+              <strong>Fisher Excess Kurtosis:</strong> K = (E[(X − μ)⁴] / σ⁴) − 3 · Quantifies tail heaviness relative to Gaussian (K = 0; K &gt; 0 is leptokurtic).<br>
+              <strong>Jarque-Bera Statistic:</strong> JB = (n / 6) × [S² + (K² / 4)] ~ χ²(2) · H₀ (normal) rejected if p &lt; 0.05.<br>
+              <strong>95% Historical VaR:</strong> 5th percentile empirical cutoff · P(R ≤ VaR_{0.95}) = 0.05.<br>
+              <strong>95% Expected Shortfall (CVaR):</strong> CVaR_{0.95} = E[R | R ≤ VaR_{0.95}] · Coherent downside risk measure accounting for tail loss depth.
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: HISTORY -->
+    <section id="tab_history" class="tab-pane" aria-labelledby="nav_history">
+      <div class="panel-plain">
+        <span class="section-label">PRICE HISTORY & DRAWDOWN</span>
+        <h2 class="panel-title">Comparative Rebased Performance</h2>
+        <div class="method-note">Normalized prices (Base = 100) allowing direct relative performance comparison.</div>
+
+        <div id="history_status" class="status-msg" style="display:none;"></div>
+
+        <!-- Controls -->
+        <div class="action-bar">
+          <div style="display: flex; gap: 6px;">
+            <button id="btn_src_live" class="btn-editorial" onclick="window.switchHistorySource('live')">Live Data (Yahoo Finance)</button>
+            <button id="btn_src_hist" class="btn-editorial btn-secondary" onclick="window.switchHistorySource('historical')">Historical (Kaggle Split-Adjusted)</button>
+          </div>
+
+          <div style="margin-left: auto; display: flex; gap: 4px;">
+            <button id="btn_period_3mo" class="btn-editorial btn-secondary period-btn" onclick="window.switchHistoryPeriod('3mo')">3mo</button>
+            <button id="btn_period_6mo" class="btn-editorial btn-secondary period-btn" onclick="window.switchHistoryPeriod('6mo')">6mo</button>
+            <button id="btn_period_1y" class="btn-editorial period-btn" onclick="window.switchHistoryPeriod('1y')">1y</button>
+            <button id="btn_period_2y" class="btn-editorial btn-secondary period-btn" onclick="window.switchHistoryPeriod('2y')">2y</button>
+            <button id="btn_period_5y" class="btn-editorial btn-secondary period-btn" onclick="window.switchHistoryPeriod('5y')">5y</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <span class="section-label">TIME SERIES</span>
+          <h2 class="panel-title">Rebased Price Trend (Base = 100)</h2>
+          <div class="method-note">US equities in solid line (●), Indian equities in dashed line (▲). Direct end-of-line labels.</div>
+          <div id="history_price_chart" class="chart-container" style="min-height: 340px;"></div>
+          <div class="panel-footer">Source: Yahoo Finance / Kaggle · Automatically adjusted for bonus and split corporate actions</div>
+        </div>
+
+        <div class="panel">
+          <span class="section-label">DOWNSIDE RISK</span>
+          <h2 class="panel-title">Historical Portfolio Drawdown</h2>
+          <div class="method-note">Peak-to-trough decline over time.</div>
+          <div id="history_drawdown_chart" class="chart-container" style="min-height: 200px;"></div>
+          <div class="panel-footer">Underwater area plot · Maximum historical drawdown</div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- TAB 4: DATA QUALITY -->
+    <section id="tab_quality" class="tab-pane" aria-labelledby="nav_quality">
+      <div class="panel-plain">
+        <span class="section-label">DATA INTEGRITY & VALIDATION</span>
+        <h2 class="panel-title">Outlier Detection & Corporate Actions</h2>
+        <div class="method-note">Multi-method detection on daily returns to isolate legitimate volatility from corporate action distortions.</div>
+
+        <div id="quality_status" class="status-msg" style="display:none;"></div>
+
+        <!-- Counts KPI Band -->
+        <div class="kpi-band">
+          <div class="kpi-cell">
+            <div class="label">Z-Score Outliers (|z| &gt; 3)</div>
+            <div id="dq_count_zscore" class="val">—</div>
+            <div class="sub">Parametric Gaussian outlier threshold</div>
+          </div>
+          <div class="kpi-cell">
+            <div class="label">IQR Outliers (1.5 × IQR)</div>
+            <div id="dq_count_iqr" class="val">—</div>
+            <div class="sub">Non-parametric interquartile bounds</div>
+          </div>
+          <div class="kpi-cell">
+            <div class="label">Isolation Forest (1.5% contamination)</div>
+            <div id="dq_count_iforest" class="val">—</div>
+            <div class="sub">Tree-based ensemble anomaly isolation</div>
+          </div>
+          <div class="kpi-cell">
+            <div class="label">Total Flagged Days</div>
+            <div id="dq_count_total" class="val">—</div>
+            <div class="sub">Across 63,594 historical records</div>
+          </div>
+        </div>
+
+        <!-- Filter bar -->
+        <div class="action-bar">
+          <span class="section-label" style="margin: 0;">Filter By Method:</span>
+          <button id="btn_dq_all" class="btn-editorial outlier-filter-btn" onclick="window.filterOutliers('all')">All Outliers</button>
+          <button id="btn_dq_zscore" class="btn-editorial btn-secondary outlier-filter-btn" onclick="window.filterOutliers('zscore')">Z-Score</button>
+          <button id="btn_dq_iqr" class="btn-editorial btn-secondary outlier-filter-btn" onclick="window.filterOutliers('iqr')">IQR</button>
+          <button id="btn_dq_iforest" class="btn-editorial btn-secondary outlier-filter-btn" onclick="window.filterOutliers('iforest')">Isolation Forest</button>
+        </div>
+
+        <!-- Flagged Table -->
+        <div class="panel">
+          <div style="overflow-x: auto;">
+            <table class="editorial-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Symbol</th>
+                  <th>Market</th>
+                  <th class="num">Daily Return</th>
+                  <th>Methods Flagged</th>
+                  <th>Corporate Action Verification</th>
+                </tr>
+              </thead>
+              <tbody id="outlier_table_body">
+                <tr><td colspan="6">Loading flagged return days…</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="panel-footer">All 24 historical Indian split/bonus ex-dates verified with adjusted PrevClose.</div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- TAB 5: DATA & METHODS -->
+    <section id="tab_methods" class="tab-pane" aria-labelledby="nav_methods">
+      <div class="panel-plain">
+        <span class="section-label">DOCUMENTATION & METRIC DEFINITIONS</span>
+        <h2 class="panel-title">Data Sources, Preprocessing & Methodological Framework</h2>
+        <div class="method-note">Transparent specification of data lineage, mathematical formulation, and institutional constraints.</div>
+
+        <div class="panel">
+          <span class="section-label">DATA LINEAGE & LICENSES</span>
+          <h2 class="panel-title">Data Sources</h2>
+          <div class="method-note">Multi-market historical repository and live market interfaces.</div>
+          <p>
+            <strong>US Equities:</strong> S&P 500 historical subset (2012–2017) sourced from Kaggle (<code>camnugent/sandp500</code>), 10 major index constituents: AAPL, MSFT, GOOGL, AMZN, JPM, JNJ, V, WMT, NVDA, KO. Data is split-adjusted.
+          </p>
+          <p>
+            <strong>Indian Equities:</strong> NIFTY-50 historical dataset (2000–2021) sourced from Kaggle (<code>rohanrao/nifty50-stock-market-data</code>), 10 major NSE constituents: RELIANCE, TCS, INFY, HDFCBANK, ICICIBANK, SBIN, ITC, HINDUNILVR, MARUTI, SUNPHARMA. NSE Bhavcopy data includes Prev Close.
+          </p>
+          <p>
+            <strong>Live Data & Exchange Rates:</strong> Yahoo Finance via the Python <code>yfinance</code> library. Daily adjusted close prices and live USD/INR exchange rate (<code>INR=X</code>). Caching layer preserves offline data with timestamped staleness annotations.
+          </p>
+        </div>
+
+        <div class="panel">
+          <span class="section-label">DATA QUALITY FIXES</span>
+          <h2 class="panel-title">Defect Resolutions Applied in Pipeline</h2>
+          <div class="method-note">Systematic corrections resolving distortions identified in initial exploratory data analysis.</div>
+          <ul>
+            <li><strong>Indian Split/Bonus Adjustment:</strong> Unadjusted Indian Close prices previously caused spurious −50% to −90% return crashes on corporate action dates. Resolved by utilizing NSE Prev Close adjusted by verified split/bonus factors on all 24 historical corporate action dates: <code>Return = Close / Adjusted_PrevClose − 1</code>.</li>
+            <li><strong>Common Date Window for PCA & Correlation:</strong> Previously, non-trading dates were zero-filled, artificially exaggerating separation between US and Indian clusters. Resolved by enforcing an exact common-date inner join across all 20 holdings (1,193 overlapping trading days).</li>
+            <li><strong>Weighted Risk Contributions:</strong> Diversification analysis expanded from simple unweighted pairwise correlation (1 − ρ̄) to full weighted covariance volatility and Euler component risk allocations.</li>
+            <li><strong>Time-Zone Lagged Correlation:</strong> Same-day correlation understates cross-market co-movement due to non-overlapping clock hours. Lagged cross-market correlation pairs Indian trading on date t+1 with US trading on date t, alongside 5-day return correlations.</li>
+          </ul>
+        </div>
+
+        <div class="panel">
+          <span class="section-label">LIMITATIONS</span>
+          <h2 class="panel-title">Known Limitations & Constraints</h2>
+          <div class="method-note">Explicit disclosure of assumptions and structural constraints.</div>
+          <ul>
+            <li><strong>Trading Hour Asynchrony:</strong> The National Stock Exchange of India (NSE) trades between 09:15 and 15:30 IST (03:45–10:00 UTC), while the New York Stock Exchange (NYSE) trades between 09:30 and 16:00 EST (14:30–21:00 UTC). Markets never trade simultaneously.</li>
+            <li><strong>Historical Window Differences:</strong> S&P 500 historical Kaggle data covers 2012–2017, whereas NIFTY-50 Kaggle data spans 2000–2021. Joint historical analysis strictly utilizes the overlapping window (August 2012 to August 2017).</li>
+            <li><strong>Execution & Transaction Costs:</strong> Calculations assume frictionless trading with zero brokerage fees, securities transaction tax (STT), stamp duty, or FX conversion spreads.</li>
+            <li><strong>API Reliance:</strong> Yahoo Finance is an unofficial market data interface. Offline disk-backed caching is maintained to guarantee continuous operation during network disruptions.</li>
+          </ul>
+        </div>
+
+        <div class="panel-footer">
+          PortfolioLens — BACSE301 Exploratory Data Analysis Project Review · Built with Flask, SQLite, and Vanilla ES Modules
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- ADD HOLDING MODAL -->
+  <div id="add_holding_modal" class="modal-overlay" style="display:none;" onclick="if(event.target===this) window.closeAddHoldingModal()">
+    <div class="modal-content">
+      <span class="section-label">PORTFOLIO PERSISTENCE</span>
+      <h2 class="panel-title">Add Holding</h2>
+      <div class="method-note">Specify symbol (US plain e.g. NVDA, NSE with .NS suffix e.g. RELIANCE.NS), quantity, and cost.</div>
+
+      <div style="display: flex; flex-direction: column; gap: 12px; margin: 16px 0;">
+        <label>
+          <span class="section-label">Symbol / Ticker</span>
+          <div style="display: flex; gap: 8px;">
+            <input type="text" id="modal_symbol" class="input-editorial" placeholder="e.g. NVDA, AAPL, RELIANCE.NS" style="flex: 1;" onkeydown="if(event.key==='Enter') window.lookupAddSymbol()">
+            <button type="button" class="btn-editorial btn-secondary" style="white-space: nowrap; font-size: 11px;" onclick="window.lookupAddSymbol()">Lookup Price</button>
+          </div>
+          <div id="modal_symbol_info" style="font-family: var(--font-mono); font-size: 11px; color: var(--muted); margin-top: 4px; display: none;"></div>
+        </label>
+        <label>
+          <span class="section-label">Shares Held (Quantity)</span>
+          <input type="number" id="modal_qty" class="input-editorial num" placeholder="1" value="1" step="any" min="0.001" style="width: 100%;">
+        </label>
+        <label>
+          <span class="section-label">Average Purchase Cost (Native Currency)</span>
+          <input type="number" id="modal_cost" class="input-editorial num" placeholder="Optional (auto-fills from live price)" step="any" min="0" style="width: 100%;">
+        </label>
+      </div>
+
+      <div id="modal_add_err" class="status-msg error" style="display:none;"></div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 8px;">
+        <button class="btn-editorial btn-secondary" onclick="window.closeAddHoldingModal()">Cancel</button>
+        <button class="btn-editorial" onclick="window.submitAddHolding()">Add to Portfolio</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EDIT HOLDING MODAL -->
+  <div id="edit_holding_modal" class="modal-overlay" style="display:none;" onclick="if(event.target===this) window.closeEditHoldingModal()">
+    <div class="modal-content">
+      <span class="section-label">PORTFOLIO PERSISTENCE</span>
+      <h2 class="panel-title" id="edit_modal_title">Edit Holding</h2>
+      <div class="method-note">Change the number of shares held or update purchase cost basis.</div>
+
+      <input type="hidden" id="edit_modal_id">
+      <input type="hidden" id="edit_modal_price_native">
+      <input type="hidden" id="edit_modal_curr">
+
+      <div style="display: flex; flex-direction: column; gap: 12px; margin: 16px 0;">
+        <div style="padding: 10px 12px; background: var(--paper); border: 1px solid var(--rule); font-family: var(--font-mono); font-size: 12px;">
+          <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+            <span style="color: var(--muted);">Live yfinance Share Price:</span>
+            <strong id="edit_modal_live_price">—</strong>
+          </div>
+          <div style="display: flex; justify-content: space-between;">
+            <span style="color: var(--muted);">Calculated Position Value:</span>
+            <strong id="edit_modal_value_preview">—</strong>
+          </div>
+        </div>
+
+        <label>
+          <span class="section-label">Shares Held (Quantity)</span>
+          <input type="number" id="edit_modal_qty" class="input-editorial num" step="any" min="0.001" style="width: 100%;" oninput="window.updateEditModalPreview()">
+        </label>
+        <label>
+          <span class="section-label">Average Purchase Cost (<span id="edit_modal_curr_label">Native Currency</span>)</span>
+          <input type="number" id="edit_modal_cost" class="input-editorial num" step="any" min="0" style="width: 100%;">
+        </label>
+      </div>
+
+      <div id="edit_modal_err" class="status-msg error" style="display:none;"></div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 8px;">
+        <button class="btn-editorial btn-secondary" onclick="window.closeEditHoldingModal()">Cancel</button>
+        <button class="btn-editorial" onclick="window.submitEditHolding()">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DELETE HOLDING MODAL -->
+  <div id="delete_holding_modal" class="modal-overlay" style="display:none;" onclick="if(event.target===this) window.closeDeleteHoldingModal()">
+    <div class="modal-content">
+      <span class="section-label">REMOVE HOLDING</span>
+      <h2 class="panel-title" id="delete_modal_title">Remove Holding</h2>
+      <div class="method-note" id="delete_modal_msg">Are you sure you want to remove this ticker from your portfolio?</div>
+
+      <input type="hidden" id="delete_modal_id">
+      <div id="delete_modal_err" class="status-msg error" style="display:none;"></div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px;">
+        <button class="btn-editorial btn-secondary" onclick="window.closeDeleteHoldingModal()">Cancel</button>
+        <button class="btn-editorial" style="background-color: var(--loss); border-color: var(--loss); color: #fff;" onclick="window.submitDeleteHolding()">Confirm Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/static/js/app.js"></script>
+</body>
+</html>

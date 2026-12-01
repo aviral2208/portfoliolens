@@ -1,0 +1,35 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environments and Secrets
+.env
+.venv
+env/
+venv/
+ENV/
+
+# Cache directories
+.disk_cache/
+.pytest_cache/
+.ruff_cache/
+
+# Databases
+*.db
+portfolio.db
+
+# Logs
+*.log
+
+# Large archives and review documents
+*.zip
+*.docx
+
+# Generated datasets, dashboard artifacts, and charts
+portfoliolens_cleaned.csv
+dashboard_data.json
+PortfolioLens_Dashboard.html
+portfoliolens_app/PortfolioLens_Dashboard.html
+chart_*.png
+screenshots/

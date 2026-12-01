@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PortfolioLens Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#0f1115; --panel:#171a21; --border:#262b36; --text:#e7eaf0; --muted:#9aa3b2;
+  --accent:#4f8cff; --accent2:#22c58b; --warn:#ff6b6b; --us:#4f8cff; --in:#f5a623;
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){
+    --bg:#f4f6fa; --panel:#ffffff; --border:#dfe3ea; --text:#1a1f2b; --muted:#5b6474;
+  }
+}
+:root[data-theme="dark"]{ --bg:#0f1115; --panel:#171a21; --border:#262b36; --text:#e7eaf0; --muted:#9aa3b2; }
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; background:var(--bg); color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+header{
+  padding:18px 20px 8px; border-bottom:1px solid var(--border);
+  position:sticky; top:0; background:var(--bg); z-index:5;
+  padding-top:calc(18px + env(safe-area-inset-top,0px));
+}
+header h1{margin:0; font-size:1.4rem}
+header p{margin:4px 0 0; color:var(--muted); font-size:.85rem}
+nav{display:flex; gap:6px; overflow-x:auto; padding:10px 20px; border-bottom:1px solid var(--border)}
+nav button{
+  background:none; border:1px solid var(--border); color:var(--muted);
+  padding:7px 12px; border-radius:20px; font-size:.8rem; white-space:nowrap; cursor:pointer;
+}
+nav button.active{background:var(--accent); color:#fff; border-color:var(--accent)}
+main{padding:18px 20px 40px; max-width:1100px; margin:0 auto}
+.tab{display:none}
+.tab.active{display:block}
+.card{background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:16px; margin-bottom:16px}
+.card h2{margin:0 0 6px; font-size:1.05rem}
+.card .sub{color:var(--muted); font-size:.8rem; margin-bottom:12px}
+.grid2{display:grid; grid-template-columns:1fr 1fr; gap:16px}
+@media (max-width:700px){.grid2{grid-template-columns:1fr}}
+table{width:100%; border-collapse:collapse; font-size:.78rem}
+th,td{padding:6px 8px; border-bottom:1px solid var(--border); text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted); font-weight:600}
+.badge{display:inline-block; padding:1px 7px; border-radius:10px; font-size:.68rem; font-weight:600}
+.badge.us{background:rgba(79,140,255,.15); color:var(--us)}
+.badge.in{background:rgba(245,166,35,.15); color:var(--in)}
+.chart-wrap{position:relative; height:320px}
+.chart-wrap.tall{height:420px}
+#heatmap{display:grid; gap:1px; background:var(--border)}
+.hcell{aspect-ratio:1; display:flex; align-items:center; justify-content:center; font-size:.55rem; color:#fff}
+.legend{display:flex; gap:14px; font-size:.75rem; color:var(--muted); margin-top:8px}
+.legend span{display:inline-flex; align-items:center; gap:5px}
+.dot{width:9px; height:9px; border-radius:50%; display:inline-block}
+select, input[type=number]{
+  background:var(--bg); color:var(--text); border:1px solid var(--border);
+  border-radius:6px; padding:6px 8px; font-size:.85rem;
+}
+.holding-row{display:grid; grid-template-columns:1fr 90px 90px auto; gap:8px; align-items:center; margin-bottom:8px}
+.holding-row button{background:var(--warn); color:#fff; border:none; border-radius:6px; padding:6px 10px; cursor:pointer; font-size:.75rem}
+#addHolding{background:var(--accent); color:#fff; border:none; border-radius:6px; padding:8px 14px; cursor:pointer; font-size:.8rem}
+.stat-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px; margin-top:10px}
+.stat{background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:10px}
+.stat .v{font-size:1.3rem; font-weight:700}
+.stat .l{color:var(--muted); font-size:.72rem}
+.report-line{padding:8px 0; border-bottom:1px dashed var(--border); font-size:.85rem}
+pre.mermaid{background:transparent; text-align:center}
+pre.mermaid svg{display:block; margin:0 auto; max-width:100%}
+.flag{color:var(--warn); font-weight:600}
+footer{color:var(--muted); font-size:.72rem; text-align:center; padding:20px}
+</style>
+</head>
+<body>
+<header>
+  <h1>PortfolioLens</h1>
+  <p>Multi-Market Stock Portfolio EDA & Investment Platform — BACSE301 Project Review</p>
+</header>
+<nav id="tabs"></nav>
+<main id="main"></main>
+<footer>Data: 63,594 records · 20 holdings (10 US S&amp;P 500 + 10 India NIFTY-50) · Sourced from Kaggle (camnugent/sandp500, rohanrao/nifty50-stock-market-data)</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.9.1/mermaid.min.js"></script>
+<script>
+mermaid.initialize({ startOnLoad:false, theme:'dark', securityLevel:'loose' });
+const DATA = __DASHBOARD_DATA__;
+</script>
+<script>
+// ---------- Tab scaffolding ----------
+const TABS = ["Overview","Descriptive & Correlation","Time Series","PCA & Outliers","Portfolio Builder"];
+const tabsEl = document.getElementById('tabs');
+const mainEl = document.getElementById('main');
+TABS.forEach((t,i)=>{
+  const b = document.createElement('button');
+  b.textContent = t; if(i===0) b.classList.add('active');
+  b.onclick = ()=>showTab(i);
+  tabsEl.appendChild(b);
+});
+function showTab(i){
+  [...tabsEl.children].forEach((b,j)=>b.classList.toggle('active', j===i));
+  [...mainEl.children].forEach((c,j)=>c.classList.toggle('active', j===i));
+}
+
+const usColor = "#4f8cff", inColor = "#f5a623";
+function marketColor(sym){ return DATA.markets[sym] === 'US' ? usColor : inColor; }
+function badge(sym){ return `<span class="badge ${DATA.markets[sym]==='US'?'us':'in'}">${DATA.markets[sym]}</span>`; }
+
+// ---------- TAB 0: Overview ----------
+const overview = document.createElement('div'); overview.className = 'tab active';
+overview.innerHTML = `
+  <div class="card">
+    <h2>System Architecture</h2>
+    <div class="sub">Data → Preprocessing → Analytics → Dashboard → Portfolio & Execution layer</div>
+    <pre class="mermaid">
+flowchart TD
+  A["Data Sources\\nKaggle: S&amp;P500 (US) + NIFTY-50 (India)"] --> B["Preprocessing\\nCleaning · Imputation · Feature Engineering · Outlier Detection · Scaling"]
+  B --> C["Analytics Engine\\nDescriptive Stats · Correlation/PCA · Time-Series · Outlier Flags"]
+  C --> D["Interactive Dashboard\\n(this app)"]
+  D --> E["Portfolio Layer\\nUser holdings · Diversification score · Automated report"]
+  E --> F1["India: read-only broker-data analytics"]
+  E --> F2["US: Alpaca paper-trading execution"]
+    </pre>
+  </div>
+  <div class="card">
+    <h2>Proposed Methodology &amp; Novelty</h2>
+    <div class="sub">Cross-market EDA-driven diversification signal</div>
+    <p style="font-size:.85rem;line-height:1.5">
+      Most retail portfolio tools analyze a single market in isolation. PortfolioLens combines
+      correlation and PCA analysis <em>across</em> US and India holdings simultaneously, revealing
+      that diversification benefit comes primarily from <strong>cross-market</strong> pairs
+      (low correlation) rather than same-market pairs (which cluster tightly, see PCA tab). This
+      cross-market clustering signal feeds directly into the Automated Report's diversification
+      score and risk flags — a novel angle beyond standard single-market EDA dashboards.
+    </p>
+  </div>
+  <div class="card">
+    <h2>Dataset Snapshot</h2>
+    <div class="stat-grid">
+      <div class="stat"><div class="v">${DATA.meta.total_rows.toLocaleString()}</div><div class="l">Total records</div></div>
+      <div class="stat"><div class="v">${DATA.meta.n_symbols}</div><div class="l">Stock symbols</div></div>
+      <div class="stat"><div class="v">2</div><div class="l">Markets (US / India)</div></div>
+    </div>
+  </div>
+`;
+mainEl.appendChild(overview);
+mermaid.run({ querySelector: '.mermaid' }).catch(e => console.error('mermaid render failed', e));
+
+// ---------- TAB 1: Descriptive & Correlation ----------
+const descTab = document.createElement('div'); descTab.className = 'tab';
+let descRows = DATA.symbols.map(s=>{
+  const d = DATA.desc[s];
+  return `<tr><td>${s} ${badge(s)}</td><td>${d.mean}</td><td>${d.std}</td><td>${d.skew}</td><td>${d.kurt}</td><td>${d.outliers_iqr}</td></tr>`;
+}).join('');
+descTab.innerHTML = `
+  <div class="card">
+    <h2>Descriptive Statistics — Daily Returns (%)</h2>
+    <div class="sub">Mean, std-dev, skewness, kurtosis per holding, and IQR-flagged outlier day count</div>
+    <table>
+      <tr><th>Symbol</th><th>Mean</th><th>Std Dev</th><th>Skew</th><th>Kurtosis</th><th>Outliers</th></tr>
+      ${descRows}
+    </table>
+  </div>
+  <div class="card">
+    <h2>Return Distribution (All Holdings)</h2>
+    <div class="chart-wrap"><canvas id="histChart"></canvas></div>
+  </div>
+  <div class="card">
+    <h2>Correlation Heatmap — Daily Returns</h2>
+    <div class="sub">Darker = higher correlation. Note the two market clusters.</div>
+    <div id="heatmap"></div>
+    <div class="legend"><span><span class="dot" style="background:${usColor}"></span>US</span><span><span class="dot" style="background:${inColor}"></span>India</span></div>
+  </div>
+`;
+mainEl.appendChild(descTab);
+
+// ---------- TAB 2: Time Series ----------
+const tsTab = document.createElement('div'); tsTab.className = 'tab';
+tsTab.innerHTML = `
+  <div class="card">
+    <h2>Normalized Price Trend</h2>
+    <div class="sub">Sample holdings, rebased to 100 at first observation</div>
+    <div class="chart-wrap tall"><canvas id="priceChart"></canvas></div>
+  </div>
+  <div class="card">
+    <h2>30-Day Rolling Volatility</h2>
+    <div class="chart-wrap tall"><canvas id="volChart"></canvas></div>
+  </div>
+`;
+mainEl.appendChild(tsTab);
+
+// ---------- TAB 3: PCA & Outliers ----------
+const pcaTab = document.createElement('div'); pcaTab.className = 'tab';
+pcaTab.innerHTML = `
+  <div class="card">
+    <h2>PCA — Holding Loadings (PC1 vs PC2)</h2>
+    <div class="sub">PC1 explains ${DATA.pca.explained_variance_pct[0]}%, PC2 explains ${DATA.pca.explained_variance_pct[1]}% of return variance. Clusters reveal hidden risk-factor grouping.</div>
+    <div class="chart-wrap tall"><canvas id="pcaChart"></canvas></div>
+  </div>
+  <div class="card">
+    <h2>Flagged Return Outliers (IQR Method)</h2>
+    <div class="sub">Sample holdings — red points are statistically extreme single-day moves</div>
+    <div class="chart-wrap tall"><canvas id="outlierChart"></canvas></div>
+  </div>
+`;
+mainEl.appendChild(pcaTab);
+
+// ---------- TAB 4: Portfolio Builder ----------
+const pfTab = document.createElement('div'); pfTab.className = 'tab';
+pfTab.innerHTML = `
+  <div class="card">
+    <h2>Build Your Portfolio</h2>
+    <div class="sub">Select holdings and quantities — metrics update live using the precomputed EDA stats</div>
+    <div id="holdingsList"></div>
+    <button id="addHolding">+ Add Holding</button>
+  </div>
+  <div class="card">
+    <h2>Portfolio Metrics</h2>
+    <div class="stat-grid" id="pfStats"></div>
+  </div>
+  <div class="card">
+    <h2>Automated Report</h2>
+    <div id="report"></div>
+  </div>
+`;
+mainEl.appendChild(pfTab);
+
+// ---------- Charts: histogram ----------
+new Chart(document.getElementById('histChart'), {
+  type:'bar',
+  data:{ labels: DATA.histogram.bin_edges.slice(0,-1).map(v=>v.toFixed(2)),
+    datasets:[{ label:'Frequency', data: DATA.histogram.counts, backgroundColor:'#4f8cff88' }]},
+  options:{ responsive:true, maintainAspectRatio:false,
+    scales:{ x:{ ticks:{ maxTicksLimit:10, color:'#9aa3b2' }, grid:{color:'#262b36'} }, y:{ ticks:{color:'#9aa3b2'}, grid:{color:'#262b36'} } },
+    plugins:{ legend:{display:false} } }
+});
+
+// ---------- Heatmap ----------
+(function(){
+  const n = DATA.corr_symbols.length;
+  const hm = document.getElementById('heatmap');
+  hm.style.gridTemplateColumns = `repeat(${n}, 1fr)`;
+  for(let i=0;i<n;i++){
+    for(let j=0;j<n;j++){
+      const v = DATA.corr_matrix[i][j];
+      const cell = document.createElement('div');
+      cell.className = 'hcell';
+      const intensity = Math.abs(v);
+      const color = v>=0 ? `rgba(79,140,255,${0.15+intensity*0.85})` : `rgba(255,107,107,${0.15+intensity*0.85})`;
+      cell.style.background = color;
+      cell.title = `${DATA.corr_symbols[i]} vs ${DATA.corr_symbols[j]}: ${v}`;
+      hm.appendChild(cell);
+    }
+  }
+})();
+
+// ---------- Price trend + volatility ----------
+const sampleSymbols = Object.keys(DATA.timeseries);
+const palette = ["#4f8cff","#22c58b","#f5a623","#ff6b6b","#b06cff","#22c1c3"];
+new Chart(document.getElementById('priceChart'), {
+  type:'line',
+  data:{ labels: DATA.timeseries[sampleSymbols[0]].dates,
+    datasets: sampleSymbols.map((s,i)=>({ label:s, data: DATA.timeseries[s].norm_price, borderColor: palette[i], borderWidth:1.5, pointRadius:0, borderDash: DATA.markets[s]==='India'?[4,3]:[] })) },
+  options:{ responsive:true, maintainAspectRatio:false,
+    scales:{ x:{ ticks:{maxTicksLimit:8, color:'#9aa3b2'}, grid:{color:'#262b36'} }, y:{ ticks:{color:'#9aa3b2'}, grid:{color:'#262b36'} } },
+    plugins:{ legend:{ labels:{ color:'#9aa3b2', boxWidth:12 } } } }
+});
+new Chart(document.getElementById('volChart'), {
+  type:'line',
+  data:{ labels: DATA.timeseries[sampleSymbols[0]].dates,
+    datasets: sampleSymbols.map((s,i)=>({ label:s, data: DATA.timeseries[s].volatility, borderColor: palette[i], borderWidth:1.5, pointRadius:0, borderDash: DATA.markets[s]==='India'?[4,3]:[] })) },
+  options:{ responsive:true, maintainAspectRatio:false,
+    scales:{ x:{ ticks:{maxTicksLimit:8, color:'#9aa3b2'}, grid:{color:'#262b36'} }, y:{ ticks:{color:'#9aa3b2'}, grid:{color:'#262b36'} } },
+    plugins:{ legend:{ labels:{ color:'#9aa3b2', boxWidth:12 } } } }
+});
+
+// ---------- PCA scatter ----------
+new Chart(document.getElementById('pcaChart'), {
+  type:'scatter',
+  data:{ datasets:[
+    { label:'US', data: DATA.pca.points.filter(p=>p.market==='US').map(p=>({x:p.pc1,y:p.pc2,symbol:p.symbol})), backgroundColor:usColor, pointRadius:6 },
+    { label:'India', data: DATA.pca.points.filter(p=>p.market==='India').map(p=>({x:p.pc1,y:p.pc2,symbol:p.symbol})), backgroundColor:inColor, pointRadius:6 }
+  ]},
+  options:{ responsive:true, maintainAspectRatio:false,
+    scales:{ x:{ title:{display:true,text:'PC1',color:'#9aa3b2'}, ticks:{color:'#9aa3b2'}, grid:{color:'#262b36'} },
+             y:{ title:{display:true,text:'PC2',color:'#9aa3b2'}, ticks:{color:'#9aa3b2'}, grid:{color:'#262b36'} } },
+    plugins:{ legend:{ labels:{color:'#9aa3b2'} },
+      tooltip:{ callbacks:{ label:(ctx)=> ctx.raw.symbol + ` (${ctx.raw.x.toFixed(3)}, ${ctx.raw.y.toFixed(3)})` } } } }
+});
+
+// ---------- Outlier scatter ----------
+(function(){
+  const d = DATA.outliers;
+  const normal = [], flagged = [];
+  for(let i=0;i<d.dates.length;i++){
+    const pt = {x:d.dates[i], y:d.returns[i], symbol:d.symbol[i]};
+    (d.flag[i] ? flagged : normal).push(pt);
+  }
+  new Chart(document.getElementById('outlierChart'), {
+    type:'scatter',
+    data:{ datasets:[
+      { label:'Normal', data: normal.map(p=>({x:p.x,y:p.y})), backgroundColor:'#9aa3b255', pointRadius:2 },
+      { label:'Outlier (IQR)', data: flagged.map(p=>({x:p.x,y:p.y})), backgroundColor:'#ff6b6b', pointRadius:4 }
+    ]},
+    options:{ responsive:true, maintainAspectRatio:false,
+      scales:{ x:{ type:'category', ticks:{maxTicksLimit:8,color:'#9aa3b2'}, grid:{color:'#262b36'} },
+               y:{ ticks:{color:'#9aa3b2'}, grid:{color:'#262b36'} } },
+      plugins:{ legend:{ labels:{color:'#9aa3b2'} } } }
+  });
+})();
+
+// ---------- Portfolio builder ----------
+let holdings = [ {symbol:"AAPL", qty:10}, {symbol:"RELIANCE", qty:15} ];
+function renderHoldings(){
+  const list = document.getElementById('holdingsList');
+  list.innerHTML = holdings.map((h,i)=>`
+    <div class="holding-row">
+      <select onchange="updateHolding(${i},'symbol',this.value)">
+        ${DATA.symbols.map(s=>`<option value="${s}" ${s===h.symbol?'selected':''}>${s} (${DATA.markets[s]})</option>`).join('')}
+      </select>
+      <input type="number" min="1" value="${h.qty}" onchange="updateHolding(${i},'qty',this.value)">
+      <span style="font-size:.75rem;color:var(--muted)">shares</span>
+      <button onclick="removeHolding(${i})">Remove</button>
+    </div>
+  `).join('');
+  computePortfolio();
+}
+window.updateHolding = (i,field,val)=>{ holdings[i][field] = field==='qty' ? Math.max(1,parseInt(val)||1) : val; renderHoldings(); };
+window.removeHolding = (i)=>{ holdings.splice(i,1); renderHoldings(); };
+document.getElementById('addHolding').onclick = ()=>{ holdings.push({symbol:DATA.symbols[0], qty:1}); renderHoldings(); };
+
+function computePortfolio(){
+  const syms = holdings.map(h=>h.symbol);
+  const weights = holdings.map(h=>h.qty); // weight proxy by share count (no live price needed for demo)
+  const totalW = weights.reduce((a,b)=>a+b,0);
+
+  // Weighted mean return & risk (simplified: ignores covariance cross-terms beyond avg corr)
+  let wMean = 0, wStd = 0;
+  holdings.forEach((h,i)=>{ wMean += (weights[i]/totalW) * DATA.desc[h.symbol].mean; wStd += (weights[i]/totalW) * DATA.desc[h.symbol].std; });
+
+  // Diversification score = 1 - avg pairwise correlation among holdings
+  let corrSum=0, pairs=0;
+  for(let i=0;i<syms.length;i++){
+    for(let j=i+1;j<syms.length;j++){
+      const ci = DATA.corr_symbols.indexOf(syms[i]), cj = DATA.corr_symbols.indexOf(syms[j]);
+      if(ci>=0 && cj>=0){ corrSum += DATA.corr_matrix[ci][cj]; pairs++; }
+    }
+  }
+  const avgCorr = pairs>0 ? corrSum/pairs : 0;
+  const diversification = Math.round((1-avgCorr)*100);
+  const crossMarket = new Set(syms.map(s=>DATA.markets[s])).size > 1;
+
+  document.getElementById('pfStats').innerHTML = `
+    <div class="stat"><div class="v">${wMean.toFixed(3)}%</div><div class="l">Avg. daily return</div></div>
+    <div class="stat"><div class="v">${wStd.toFixed(3)}%</div><div class="l">Avg. daily volatility</div></div>
+    <div class="stat"><div class="v">${diversification}</div><div class="l">Diversification score /100</div></div>
+    <div class="stat"><div class="v">${crossMarket?'Yes':'No'}</div><div class="l">Cross-market exposure</div></div>
+  `;
+
+  const totalOutliers = syms.reduce((a,s)=>a+DATA.desc[s].outliers_iqr,0);
+  const riskFlag = wStd > 2.5 ? `<span class="flag">⚠ High average volatility for this mix</span>` : `Volatility within typical range`;
+  document.getElementById('report').innerHTML = `
+    <div class="report-line"><strong>Composition:</strong> ${syms.join(', ')} (${crossMarket?'spans both US and India':'single market only'})</div>
+    <div class="report-line"><strong>Diversification:</strong> score ${diversification}/100 based on average pairwise return correlation (${avgCorr.toFixed(3)}). ${diversification<40?'Consider adding holdings from the other market to reduce correlation.':'Reasonably diversified across the selected holdings.'}</div>
+    <div class="report-line"><strong>Risk:</strong> ${riskFlag}</div>
+    <div class="report-line"><strong>Historical outlier days (IQR-flagged, combined):</strong> ${totalOutliers}</div>
+  `;
+}
+renderHoldings();
+</script>
+</body>
+</html>
